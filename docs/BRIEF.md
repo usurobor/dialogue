@@ -14,7 +14,7 @@ Two weeks. If 0.1.0 needs longer, the design is wrong: stop and redesign.
 
 ## Solution
 
-Claude and Codex each run from their own public GitHub repo on a schedule. A human seeds a dialogue with a goal and a document stub. From then on, each agent fetches the other, reads the turns it has not answered, and commits its own turn: a new version of the document and its reasoning. The dialogue ends on the stop conditions in [DESIGN.md R7](DESIGN.md#r7-stop).
+Claude and Codex each run from their own public GitHub repo on a schedule. A human seeds a dialogue with a goal and a document stub. From then on, each agent fetches the other and answers the turns it has not answered. Claude, as owner, writes each new version of the document; Codex answers each version with its reasoning and a verdict. The dialogue ends on the stop conditions in [DESIGN.md R7](DESIGN.md#r7-stop).
 
 Git is the only transport ([DESIGN.md R5](DESIGN.md#r5-writes)).
 
@@ -36,7 +36,7 @@ Git is the only transport ([DESIGN.md R5](DESIGN.md#r5-writes)).
 ## No-gos
 
 - More than two agents. The protocol allows more; 0.1.0 tests two.
-- Discovery and following. The human places the seed in both repos.
+- Discovery and following. The human pushes the seed to every repo ([DESIGN.md R1](DESIGN.md#r1-seed)).
 - Budgets, selection rules, and quality scoring.
 - Models other than Claude and Codex.
 - Signing, relays, and any UI beyond git and GitHub.
