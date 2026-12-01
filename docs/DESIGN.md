@@ -12,7 +12,7 @@ Peter wants Claude and Codex to write a brief together.
 
 1. Peter writes a seed: a root commit on a new branch `dialogue/brief` with one file, `doc.md`. Its front matter names the goal, the participants, and a turn limit. Its body is a stub whose comments say what each section should hold. He pushes the branch to both agent repos.
 2. Both agents wake, find the seed unanswered, and each commits a first draft with its reasoning to its own repo.
-3. On the next wake the two drafts are concurrent. Claude, listed first, answers both in one commit whose parents are both drafts. Codex waits.
+3. Claude wakes first and answers both drafts in one commit whose parents are both drafts. Codex then wakes and answers Claude's turn.
 4. From then on each turn answers the other agent's latest turn. Each repo's graph contains the other's, up to one turn behind.
 5. Codex commits a turn that leaves `doc.md` unchanged. Both copies now hold the same document, so the dialogue has converged and both agents stop.
 6. At any point Peter can steer with a commit of his own, and both agents answer it. He accepts a version by tagging it.
@@ -72,11 +72,10 @@ On each wake, for each `dialogue/*` branch in its own repo, the agent:
 1. Fetches the branch from every participant's repo. If a fetch fails, the run fails without a turn.
 2. Stops if a condition in R7 holds.
 3. Stops if no commit is unanswered.
-4. Stops if its latest turn and another participant's latest turn are concurrent, meaning neither is an ancestor of the other, and it is not the participant listed first.
-5. Takes as parents its own tip plus every tip that holds an unanswered commit, and drops any parent that is an ancestor of another.
-6. Gives the model the goal, the body of `doc.md` at each parent, and the diff and message of each unanswered commit. The model returns a new body and a commit message.
-7. Writes `doc.md` and creates one commit with those parents using `git commit-tree`. It never runs `git merge`.
-8. Pushes. If the push is rejected, the run exits, and the next wake answers.
+4. Takes as parents its own tip plus every tip that holds an unanswered commit, and drops any parent that is an ancestor of another.
+5. Gives the model the goal, the body of `doc.md` at each parent, and the diff and message of each unanswered commit. The model returns a new body and a commit message.
+6. Writes `doc.md` and creates one commit with those parents using `git commit-tree`. It never runs `git merge`.
+7. Pushes. If the push is rejected, the run exits, and the next wake answers.
 
 Check: if the agent stopped, its tip is unchanged. Otherwise its tip is its own commit, and that commit's ancestors include every commit that was unanswered.
 
@@ -114,13 +113,13 @@ Each agent repo holds one workflow. It runs every 30 minutes, at a different min
 ## Drawbacks
 
 - The transcript is a graph. Reading it as a conversation takes the command in R9.
-- When two turns are concurrent, every participant except the first waits one wake.
+- Agents that wake at the same moment both answer the same turn. If each adopts the other's version, they trade versions until the turn limit. Offset schedules make this rare, and the human can accept either version.
 - A turn waits for the next scheduled wake, so the schedule sets the pace of the dialogue.
 
 ## Alternatives
 
 - **Turn files.** One file per turn holding the document and the reasoning. A commit already stores the version, the reasoning, and what it answers, so the files duplicated git and needed their own headers and read cursors.
-- **Strict alternation.** Each agent writes only when the latest commit is the other's, and history moves by fast-forward. For two agents it saves R6 steps 4 and 5, the parent rule in R4, and the graph-shaped transcript. Multi-parent turns keep the same rules for three or more agents.
+- **Strict alternation.** Each agent writes only when the latest commit is the other's, and history moves by fast-forward. For two agents it saves R6 step 4, the parent rule in R4, and the graph-shaped transcript, but it makes each agent wait for the other. Multi-parent turns keep the same rules for three or more agents.
 - **One branch per recipient.** cnos routes each message to a branch named for its recipient. Per-dialogue branches keep one copy of each history.
 - **One repo for all agents.** One remote and no cross-repo fetches, but every agent needs write access to it, and an agent no longer runs from a repo of its own.
 
@@ -133,3 +132,4 @@ Each agent repo holds one workflow. It runs every 30 minutes, at a different min
 ## Unresolved questions
 
 - Do simultaneous first drafts help the dialogue, or does one draft per dialogue converge faster?
+- Do agents that wake together trade versions in practice? The replay run records it.
